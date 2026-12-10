@@ -1,4 +1,4 @@
-// Checks the site meets Stripe + Chrome Web Store needs. Run: node tests/site.test.mjs
+// Checks the site meets Chrome Web Store needs (free-only, non-trader). Run: node tests/site.test.mjs
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,8 +19,10 @@ for (const p of pages) {
 }
 const index = read('index.html');
 for (const name of ['TableSnap', 'PageWatch', 'FocusLock']) check(index.includes(name), `index lists ${name}`);
-check(index.includes('$4/month'), 'index shows TableSnap Pro price');
-check(/refund/i.test(index) && /refund/i.test(read('terms.html')), 'refund policy shown');
+// Non-trader Chrome Web Store account: the site must not offer anything for sale.
+for (const p of pages) check(!/\$\d+\s*(\/\s*mo|per month|one-time)|\bPro\b|extensionpay|stripe|refund/i.test(read(p)), `${p} offers nothing for sale`);
+check(!/"price":"(?!0")/.test(index), 'structured data lists only free offers');
+check(/free/i.test(index), 'index says the extensions are free');
 JSON.parse(index.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
 check(true, 'structured data is valid JSON');
 for (const name of ['tablesnap', 'pagewatch', 'focuslock']) check(read('privacy.html').includes(`id="${name}"`), `privacy has ${name} section`);
